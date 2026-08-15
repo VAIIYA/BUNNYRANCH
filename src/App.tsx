@@ -21,6 +21,7 @@ import 'hls-video-element';
 import 'videojs-video-element';
 import { accountStore, dequeEvent, enqueEvent, refreshQueue, startEventQueueMonitor, updateRelays } from './stores/accountStore';
 import { triggerImportEvents } from './lib/notes';
+import { watchForUnlockZaps } from './lib/gating';
 
 
 export const version = import.meta.env.PRIMAL_VERSION;
@@ -100,6 +101,17 @@ const App: Component = () => {
 
     refreshQueue();
   }));
+
+  // Auto-grant access to gated posts when a zap unlocking them arrives.
+  createEffect(() => {
+    const pubkey = accountStore.publicKey;
+    const relays = accountStore.activeRelays;
+
+    if (!pubkey || relays.length === 0) return;
+
+    const stop = watchForUnlockZaps(pubkey, relays);
+    onCleanup(stop);
+  });
 
   return (
     <AppProvider>

@@ -1,0 +1,47 @@
+.gatedContent {
+  width: 100%;
+}
+
+.locked {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 32px 16px;
+  border-radius: 12px;
+  background-color: var(--background-input);
+  border: 1px solid var(--border-color, transparent);
+  text-align: center;
+}
+
+.blurLabel {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.price {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.unlockButton {
+  margin-top: 8px;
+  padding: 10px 20px;
+  border-radius: 20px;
+  border: none;
+  background-color: var(--accent-color, #ff6b9d);
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    opacity: 0.9;
+  }
+}
+
+.statusLine {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}

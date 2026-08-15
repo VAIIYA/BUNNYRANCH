@@ -137,6 +137,7 @@ export enum Kind  {
   Draft = 31_234,
   DVM = 31_990,
   Tier = 37_001,
+  GateGrant = 30_402,
 
   ACK = 10_000_098,
   NoteStats = 10_000_100,

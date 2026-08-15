@@ -33,6 +33,8 @@ import {
   linkPreviews,
 } from '../../lib/notes';
 import { convertToUser, truncateNpub, userName } from '../../stores/profile';
+import { isGatedNote, isNoteUnlocked } from '../../lib/gating';
+import GatedContent from '../GatedContent/GatedContent';
 import EmbeddedNote from '../EmbeddedNote/EmbeddedNote';
 import {
   Component, createSignal, For, JSXElement, Match, onMount, Show, Switch,
@@ -2158,20 +2160,29 @@ const ParsedNote: Component<{
   };
 
   onMount(() => {
-    generateContent();
+    if (!isGatedNote(props.note) || isNoteUnlocked(props.note)) {
+      generateContent();
+    }
   });
 
   return (
-    <div ref={thisNote} id={id()} class={`${styles.parsedNote} ${props.veryShort ? styles.shortNote : ''}`} >
-      <For each={content}>
-        {(item, index) => renderContent(item, index(), content.length)}
-      </For>
-      <Show when={isTooLong()}>
-        <span class={styles.more}>
-          ... <span class="linkish">{intl.formatMessage(actions.seeMore)}</span>
-        </span>
-      </Show>
-    </div>
+    <Show
+      when={isGatedNote(props.note) && !isNoteUnlocked(props.note)}
+      fallback={
+        <div ref={thisNote} id={id()} class={`${styles.parsedNote} ${props.veryShort ? styles.shortNote : ''}`} >
+          <For each={content}>
+            {(item, index) => renderContent(item, index(), content.length)}
+          </For>
+          <Show when={isTooLong()}>
+            <span class={styles.more}>
+              ... <span class="linkish">{intl.formatMessage(actions.seeMore)}</span>
+            </span>
+          </Show>
+        </div>
+      }
+    >
+      <GatedContent note={props.note} />
+    </Show>
   );
 };
 

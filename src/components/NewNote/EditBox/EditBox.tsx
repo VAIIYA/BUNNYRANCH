@@ -31,6 +31,7 @@ import { useSearchContext } from "../../../contexts/SearchContext";
 import { TranslatorProvider } from "../../../contexts/TranslatorContext";
 import { getEvents } from "../../../lib/feed";
 import { parseNote1, sanitize, sendNote, replaceLinkPreviews, getParametrizedEvent, sendPoll } from "../../../lib/notes";
+import { publishGatedNote } from "../../../lib/gating";
 import { getUserProfiles, getUsersRelayInfo } from "../../../lib/profile";
 import { subsTo } from "../../../sockets";
 import { convertToArticles, convertToLiveEvents, convertToNotes, referencesToTags } from "../../../stores/note";
@@ -751,6 +752,8 @@ const EditBox: Component<{
   };
 
   const [isPostingInProgress, setIsPostingInProgress] = createSignal(false);
+  const [isPaidPost, setIsPaidPost] = createSignal(false);
+  const [paidPrice, setPaidPrice] = createSignal(100);
 
   const isPollInputValid = () => {
     const question = pollState.question;
@@ -1240,11 +1243,13 @@ const EditBox: Component<{
       // Don't wait for the cache import to confirm: the note is already published
       // on EVENT_SENT, and reply surfaces now render it locally (see buildPostedNote),
       // so gating success feedback on the import EOSE only risks a hang with no upside.
-      const { success, reasons, note } = await sendNote(
-        messageToSend,
-        tags,
-        false,
-      );
+      const { success, reasons, note } = isPaidPost() && paidPrice() > 0
+        ? await publishGatedNote(messageToSend, paidPrice(), tags)
+        : await sendNote(
+          messageToSend,
+          tags,
+          false,
+        );
 
       if (success && note) {
         toast?.sendSuccess(intl.formatMessage(tToast.publishNoteSuccess));
@@ -2579,6 +2584,24 @@ const EditBox: Component<{
           </div>
         </div>
         <div class={styles.editorDescision}>
+          <label class={styles.paidToggle}>
+            <input
+              type="checkbox"
+              checked={isPaidPost()}
+              onChange={(e) => setIsPaidPost(e.currentTarget.checked)}
+            />
+            Make this paid
+          </label>
+          <Show when={isPaidPost()}>
+            <input
+              type="number"
+              min="1"
+              class={styles.paidPriceInput}
+              value={paidPrice()}
+              onInput={(e) => setPaidPrice(parseInt(e.currentTarget.value, 10) || 0)}
+            />
+            <span>sats</span>
+          </Show>
           <ButtonPrimary
             onClick={postNote}
             disabled={isPostingDisabled()}

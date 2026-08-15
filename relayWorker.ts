@@ -8,14 +8,18 @@ type WorkerMessageType = {
   eventData?: { event: NostrRelaySignedEvent, relays: string[] },
   relays?: string[],
   nwcData?: { event: NostrRelaySignedEvent, nwcConfig: NWCConfig },
+  subData?: { subId: string, relays: string[], filter: any },
+  subId?: string,
 }
 
 // @ts-ignore
 let relayPool: SimplePool | undefined;
 
+const activeSubs: Record<string, { close: () => void }> = {};
+
 // TODO: MAKE THIS A GLOBAL WORKER THAT HANDLES RELAY POOLS
 self.addEventListener('message', (e: MessageEvent<WorkerMessageType>) => {
-  const { type, eventData, relays, nwcData } = e.data;
+  const { type, eventData, relays, nwcData, subData, subId } = e.data;
 
   if (type === 'INIT' || !relayPool) {
     // @ts-ignore
@@ -94,6 +98,32 @@ self.addEventListener('message', (e: MessageEvent<WorkerMessageType>) => {
         }
       }
     )
+  }
+
+  if (type === 'SUBSCRIBE' && subData) {
+    const { subId: sId, relays: subRelays, filter } = subData;
+
+    activeSubs[sId]?.close();
+
+    const sub = relayPool.subscribe(
+      subRelays,
+      filter,
+      {
+        onevent: (e) => {
+          self.postMessage({ type: 'SUB_EVENT', subId: sId, event: e });
+        },
+        oneose: () => {
+          self.postMessage({ type: 'SUB_EOSE', subId: sId });
+        },
+      }
+    );
+
+    activeSubs[sId] = sub;
+  }
+
+  if (type === 'UNSUBSCRIBE' && subId) {
+    activeSubs[subId]?.close();
+    delete activeSubs[subId];
   }
 
   if (type === 'SEND_EVENT' && eventData) {
